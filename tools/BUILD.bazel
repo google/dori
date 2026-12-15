@@ -1,0 +1,64 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+load("@rules_proto//proto:defs.bzl", "proto_library")
+load("@rules_python//python:defs.bzl", "py_library", "py_test")
+load("@rules_python//python:proto.bzl", "py_proto_library")
+
+package(default_visibility = ["//:__subpackages__"])
+
+proto_library(
+    name = "soong_build_error_proto",
+    srcs = ["build_error.proto"],
+)
+
+py_proto_library(
+    name = "soong_build_error_py_proto",
+    deps = [":soong_build_error_proto"],
+)
+
+py_library(
+    name = "tools",
+    srcs = glob(
+        ["*.py"],
+        exclude = ["*_test.py"],
+    ),
+    visibility = ["//visibility:public"],
+    deps = [
+        ":soong_build_error_py_proto",
+        "//hashline",
+        "//utils",
+        "@pip//absl_py:pkg",
+        "@pip//google_adk:pkg",
+        "@pip//google_genai:pkg",
+        "@pip//regex:pkg",
+    ],
+)
+
+[py_test(
+    name = f[:-3],
+    srcs = [f],
+    deps = [
+        ":tools",
+        "//utils",
+        "@pip//absl_py:pkg",
+        "@pip//google_adk:pkg",
+        "@pip//google_genai:pkg",
+    ],
+) for f in glob(["*_test.py"])]
+
+test_suite(
+    name = "tools_test",
+    tests = [f[:-3] for f in glob(["*_test.py"])],
+)

@@ -1,0 +1,10 @@
+absl-py >= 2.4.0
+google-adk >= 2.16.0
+google-auth[pyopenssl,requests] >= 2.49.2
+google-genai >= 3.3.0
+litellm >= 1.84.0
+pathspec >= 1.1.1
+pydantic >= 2.13.2
+pyyaml >= 6.0.3
+typing-extensions >= 4.15.0
+regex >= 2026.5.9

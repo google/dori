@@ -1,0 +1,21 @@
+aaa
+<<<<<<< HEAD
+BUILD_ID=EXAMPLE.000101.004.B2
+||||||| merged common ancestors
+<<<<<<<<< Temporary merge branch 1
+<<<<<<<<< Temporary merge branch 1
+BUILD_ID=EXAMPLE.000101.018.A1
+||||||||| aaaa111111
+BUILD_ID=EXAMPLE.000101.018
+=========
+BUILD_ID=EXAMPLE.000101.018.B1
+>>>>>>>>> Temporary merge branch 2
+||||||||| bbbb222222
+BUILD_ID=EXAMPLE.000101.004.B1
+=========
+BUILD_ID=EXAMPLE.000101.004.B2
+>>>>>>>>> Temporary merge branch 2
+=======
+BUILD_ID=EXAMPLE.000101.019
+>>>>>>> 0123456789abcdef0123456789abcdef01234567
+bbb

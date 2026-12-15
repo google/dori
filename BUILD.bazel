@@ -1,0 +1,190 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+load("@gazelle//:def.bzl", "gazelle", "gazelle_binary")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
+load("@rules_python//python:pip.bzl", "compile_pip_requirements")
+
+package(default_visibility = ["//:__subpackages__"])
+
+# gazelle:resolve py absl @pip//absl_py:pkg
+# gazelle:resolve py google.adk @pip//google_adk:pkg
+# gazelle:resolve py google.auth @pip//google_auth:pkg
+# gazelle:resolve py google.genai @pip//google_genai:pkg
+# gazelle:resolve py litellm @pip//litellm:pkg
+# gazelle:resolve py pydantic @pip//pydantic:pkg
+# gazelle:resolve py typing_extensions @pip//typing_extensions:pkg
+
+# gazelle:resolve py agent //agent_lib:pkg
+# gazelle:resolve py conflict_resolver_agent.agent //agent_lib:pkg
+# gazelle:resolve py context_miner_agent.agent //agent_lib:pkg
+
+# gazelle:resolve py utils //utils
+
+# gazelle:resolve py tools //tools
+
+gazelle_binary(
+    name = "gazelle_python_binary",
+    languages = [
+        "@rules_python_gazelle_plugin//python",
+    ],
+)
+
+gazelle(
+    name = "gazelle",
+    gazelle = ":gazelle_python_binary",
+)
+
+compile_pip_requirements(
+    name = "requirements",
+    src = "requirements.txt",
+    requirements_txt = "requirements_lock.txt",
+)
+
+py_library(
+    name = "agent_lib",
+    srcs = [
+        "agent.py",
+        "dori_types.py",
+        "build_error_fix_agent/agent.py",
+        "build_error_fix_agent/flags.py",
+        "config.py",
+        "conflict_resolver_agent/agent.py",
+        "conflict_resolver_agent/flags.py",
+        "constants.py",
+        "context_miner_agent/agent.py",
+        "orchestrator.py",
+        "reviewer_agent/agent.py",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [
+        "//playbook",
+        "//tools",
+        "//utils",
+        "@pip//absl_py:pkg",
+        "@pip//google_adk:pkg",
+        "@pip//google_auth:pkg",
+        "@pip//google_genai:pkg",
+        "@pip//litellm:pkg",
+        "@pip//typing_extensions:pkg",
+    ],
+)
+
+genrule(
+    name = "version",
+    srcs = [".git/logs/HEAD"],
+    outs = ["version.py"],
+    cmd = "echo \"def get_version(): return '$$(git rev-parse HEAD 2>/dev/null || echo unknown)'\" > $@",
+    local = 1,
+)
+
+py_binary(
+    name = "dori_agent_cli",
+    srcs = [
+        "dori_agent_cli.py",
+        "dori_consent.py",
+        "dori_startup.py",
+        ":version",
+    ],
+    visibility = ["//:__subpackages__"],
+    deps = [
+        ":agent_lib",
+        "@pip//absl_py:pkg",
+        "@pip//google_adk:pkg",
+        "@pip//google_genai:pkg",
+        "@pip//litellm:pkg",
+    ],
+)
+
+py_test(
+    name = "conflict_resolver_test",
+    timeout = "long",
+    srcs = [
+        "dori_agent_cli.py",
+        "dori_consent.py",
+        "dori_startup.py",
+        "conflict_resolver_test.py",
+        ":version",
+    ],
+    data = glob(["test_cases/**"]),
+    deps = [
+        ":agent_lib",
+        "@pip//absl_py:pkg",
+        "@pip//google_adk:pkg",
+        "@pip//google_genai:pkg",
+        "@pip//litellm:pkg",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+py_test(
+    name = "dori_consent_test",
+    srcs = [
+        "dori_consent.py",
+        "dori_consent_test.py",
+    ],
+    deps = [
+        ":agent_lib",
+        "@pip//absl_py:pkg",
+    ],
+)
+
+config_setting(
+    name = "release_mode",
+    flag_values = {
+        "@rules_python//python/config_settings:precompile": "enabled",
+        "@rules_python//python/config_settings:precompile_source_retention": "omit_source",
+    },
+)
+
+genrule(
+    name = "fail_non_release",
+    outs = ["fail.txt"],
+    cmd = "echo 'Error: dori_agent_cli_pkg can only be built with --config=release' && exit 1",
+)
+
+pkg_tar(
+    name = "dori_agent_cli_pkg",
+    srcs = select({
+        ":release_mode": [
+            ":dori_agent_cli",
+            "README.md",
+        ],
+        "//conditions:default": [":fail_non_release"],
+    }),
+    extension = "tar.gz",
+    include_runfiles = True,
+)
+
+py_library(
+    name = "dori-agent",
+    srcs = [
+        "agent.py",
+        "dori_agent_cli.py",
+        "config.py",
+        "orchestrator.py",
+    ],
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//:agent_lib",
+        "//tools",
+        "@pip//absl_py:pkg",
+        "@pip//google_adk:pkg",
+        "@pip//google_auth:pkg",
+        "@pip//google_genai:pkg",
+        "@pip//litellm:pkg",
+        "@pip//typing_extensions:pkg",
+    ],
+)
