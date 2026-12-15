@@ -43,6 +43,7 @@ py_library(
         "@pip//google_adk:pkg",
         "@pip//google_genai:pkg",
         "@pip//regex:pkg",
+        "@protobuf//:protobuf_python",
     ],
 )
 
