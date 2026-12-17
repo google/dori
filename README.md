@@ -12,6 +12,39 @@ The `dori_agent_cli` supports multiple agentic workflows:
   automatically create a commit and push the changes if you configure the
   `upload_cl_remote` and `upload_cl_branch` setting.
 
+## How to build
+
+### Prerequisites
+
+- [Bazel](https://bazel.build/install)
+
+### Build the release package
+
+```bash
+bazel build --config=release //:dori_agent_cli_pkg
+```
+
+This produces `bazel-bin/dori_agent_cli_pkg.tar.gz`, a self-contained package
+containing the `dori_agent_cli` binary.
+
+> [!NOTE]
+> Building `//:dori_agent_cli_pkg` without `--config=release` fails
+> intentionally.
+
+### Development builds and tests
+
+```bash
+# Run the CLI directly from the source tree.
+bazel run //:dori_agent_cli -- --config=path/to/config.json
+
+# Run all tests.
+bazel test --test_output=errors --build_tests_only -- //... -//:requirements.test
+
+# Integration tests in conflict_resolver_test are skipped unless an API key is
+# provided.
+bazel test //:conflict_resolver_test --test_arg=--api_key=<your_api_key>
+```
+
 ## How to run
 
 To run the agent CLI, you must provide a JSON configuration file specifying the

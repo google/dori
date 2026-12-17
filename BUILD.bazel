@@ -84,9 +84,16 @@ py_library(
 
 genrule(
     name = "version",
-    srcs = [".git/logs/HEAD"],
+    srcs = glob(
+        [
+            ".git/logs/HEAD",
+            ".git/reftable/tables.list",
+        ],
+        allow_empty = True,
+    ),
     outs = ["version.py"],
-    cmd = "echo \"def get_version(): return '$$(git rev-parse HEAD 2>/dev/null || echo unknown)'\" > $@",
+    cmd = "if [ -n \"$(SRCS)\" ]; then v=$$(git rev-parse HEAD 2>/dev/null || echo unknown); else v=unknown; fi; " +
+          "echo \"def get_version(): return '$$v'\" > $@",
     local = 1,
 )
 
